@@ -1,0 +1,9 @@
+node_modules/
+npm-debug.log*
+.DS_Store
+
+# Local Pi runtime data if you run pi from this repo while testing
+.pi/context-capsules.json
+.pi/context-capsules.corrupt.*.json
+.pi/npm/
+.pi/git/

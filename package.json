@@ -1,0 +1,27 @@
+{
+  "name": "pi-context-capsule",
+  "version": "0.1.0",
+  "description": "Pi extension for distilling conversation context into reusable capsules and launching clean sessions from them.",
+  "type": "module",
+  "keywords": [
+    "pi-package",
+    "pi-extension",
+    "context",
+    "capsule",
+    "coding-agent"
+  ],
+  "files": [
+    "extensions",
+    "README.md"
+  ],
+  "pi": {
+    "extensions": [
+      "./extensions/context-capsule.ts"
+    ]
+  },
+  "peerDependencies": {
+    "@mariozechner/pi-agent-core": "*",
+    "@mariozechner/pi-coding-agent": "*",
+    "@mariozechner/pi-tui": "*"
+  }
+}
