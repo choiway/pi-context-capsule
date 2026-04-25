@@ -1,7 +1,7 @@
 import { buildSessionContext, type ExtensionAPI, type ExtensionCommandContext } from "@mariozechner/pi-coding-agent";
 import type { AgentMessage } from "@mariozechner/pi-agent-core";
-import type { Component } from "@mariozechner/pi-tui";
-import { Key, matchesKey, truncateToWidth, visibleWidth, wrapTextWithAnsi } from "@mariozechner/pi-tui";
+import type { AutocompleteItem, Component } from "@mariozechner/pi-tui";
+import { Box, Key, matchesKey, Text, truncateToWidth, visibleWidth, wrapTextWithAnsi } from "@mariozechner/pi-tui";
 import { createHash, randomBytes } from "node:crypto";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
@@ -10,6 +10,16 @@ const STORE_VERSION = 1;
 const STORE_RELATIVE_PATH = ".pi/context-capsules.json";
 const CUSTOM_MESSAGE_TYPE = "context-capsule";
 const REDACTION_PLACEHOLDER = "[REDACTED BY /capsule]";
+
+const CAPSULE_SUBCOMMANDS: AutocompleteItem[] = [
+	{ value: "new", label: "new", description: "Create a capsule from the current conversation context" },
+	{ value: "launch", label: "launch", description: "Launch a saved capsule in a clean new session" },
+	{ value: "list", label: "list", description: "List and preview saved capsules" },
+	{ value: "edit", label: "edit", description: "Edit an existing capsule" },
+	{ value: "delete", label: "delete", description: "Delete a saved capsule" },
+	{ value: "status", label: "status", description: "Show capsule store and session status" },
+	{ value: "help", label: "help", description: "Open the interactive capsule menu" },
+];
 
 type Pane = "context" | "capsule";
 type PreviewAction = "back" | "launch" | "edit" | "delete";
@@ -58,8 +68,18 @@ interface SecretFinding {
 }
 
 export default function (pi: ExtensionAPI) {
+	pi.registerMessageRenderer(CUSTOM_MESSAGE_TYPE, (message, { expanded }, theme) => {
+		return renderCapsuleMessage(message, expanded, theme);
+	});
+
 	pi.registerCommand("capsule", {
 		description: "Create, manage, and launch context capsules",
+		getArgumentCompletions: (prefix: string): AutocompleteItem[] | null => {
+			const normalized = prefix.trimStart().toLowerCase();
+			if (normalized.includes(" ")) return null;
+			const completions = CAPSULE_SUBCOMMANDS.filter((item) => item.value.startsWith(normalized));
+			return completions.length > 0 ? completions : null;
+		},
 		handler: async (args, ctx) => {
 			const [subcommand] = args.trim().split(/\s+/, 1);
 
@@ -93,6 +113,47 @@ export default function (pi: ExtensionAPI) {
 			}
 		},
 	});
+}
+
+function renderCapsuleMessage(message: { content?: unknown; details?: unknown }, expanded: boolean, theme: any): Component {
+	const details = message.details as { capsuleId?: string; capsuleTitle?: string } | undefined;
+	const body = extractCapsuleMessageBody(message.content);
+	const title = details?.capsuleTitle ?? extractCapsuleMessageTitle(message.content) ?? inferTitle(body) ?? "Context capsule";
+	const preview = truncatePlain(body, 240);
+
+	const lines = [
+		`${theme.fg("customMessageLabel", theme.bold("Context capsule"))}: ${theme.fg("accent", title)}`,
+	];
+
+	if (expanded) {
+		if (details?.capsuleId) lines.push(theme.fg("dim", `id: ${details.capsuleId}`));
+		lines.push("", body || theme.fg("dim", "No capsule body"));
+	} else {
+		lines.push(theme.fg("dim", preview || "No capsule body"));
+		lines.push(theme.fg("dim", "Expand to view the full capsule."));
+	}
+
+	const box = new Box(1, 1, (text: string) => theme.bg("customMessageBg", text));
+	box.addChild(new Text(lines.join("\n"), 0, 0));
+	return box;
+}
+
+function extractCapsuleMessageBody(content: unknown): string {
+	const text = contentToText(content);
+	const match = text.match(/<capsule\b[^>]*>\s*([\s\S]*?)\s*<\/capsule>/);
+	return (match?.[1] ?? text).trim();
+}
+
+function extractCapsuleMessageTitle(content: unknown): string | undefined {
+	const text = contentToText(content);
+	const match = text.match(/<capsule\b[^>]*\btitle=("(?:\\.|[^"\\])*")/);
+	if (!match?.[1]) return undefined;
+	try {
+		const parsed = JSON.parse(match[1]) as unknown;
+		return typeof parsed === "string" && parsed.trim() ? parsed.trim() : undefined;
+	} catch {
+		return undefined;
+	}
 }
 
 async function showCapsuleMenu(ctx: ExtensionCommandContext): Promise<void> {
@@ -147,8 +208,8 @@ async function createCapsule(ctx: ExtensionCommandContext): Promise<void> {
 		return new CapsuleSourceComponent(items, tui, theme, done);
 	});
 
-	if (!selection.applied) {
-		ctx.ui.notify("Capsule creation cancelled", "info");
+	if (!selection?.applied) {
+		ctx.ui.notify("Capsule creation cancelled or unsupported outside the interactive TUI", "info");
 		return;
 	}
 
@@ -214,6 +275,11 @@ async function listCapsules(ctx: ExtensionCommandContext): Promise<void> {
 	const action = await ctx.ui.custom<PreviewAction>((tui, theme, _keybindings, done) => {
 		return new CapsulePreviewComponent(capsule, tui, theme, done);
 	});
+
+	if (!action) {
+		ctx.ui.notify("Capsule preview is unsupported outside the interactive TUI", "info");
+		return;
+	}
 
 	switch (action) {
 		case "launch":

@@ -3,6 +3,8 @@
   "version": "0.1.0",
   "description": "Pi extension for distilling conversation context into reusable capsules and launching clean sessions from them.",
   "type": "module",
+  "author": "Wayne Choi <waynechoi@gmail.com>",
+  "license": "MIT",
   "keywords": [
     "pi-package",
     "pi-extension",

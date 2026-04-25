@@ -282,3 +282,7 @@ Manual smoke test:
 ## Security note
 
 Pi extensions run with your full system permissions. Review any extension source before installing it from a third party.
+
+## License
+
+MIT © Wayne Choi
