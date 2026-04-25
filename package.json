@@ -5,6 +5,14 @@
   "type": "module",
   "author": "Wayne Choi <waynechoi@gmail.com>",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/choiway/pi-context-capsule.git"
+  },
+  "bugs": {
+    "url": "https://github.com/choiway/pi-context-capsule/issues"
+  },
+  "homepage": "https://github.com/choiway/pi-context-capsule#readme",
   "keywords": [
     "pi-package",
     "pi-extension",

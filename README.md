@@ -38,16 +38,16 @@ Project-local installs are written to `.pi/settings.json`, which can be shared w
 
 ### From git
 
-After publishing this repo to GitHub or another git host:
+Install from GitHub:
 
 ```bash
-pi install git:github.com/YOUR_USER/pi-context-capsule
+pi install git:github.com/choiway/pi-context-capsule
 ```
 
 For a pinned version or tag:
 
 ```bash
-pi install git:github.com/YOUR_USER/pi-context-capsule@v0.1.0
+pi install git:github.com/choiway/pi-context-capsule@v0.1.0
 ```
 
 ### Quick test without installing
